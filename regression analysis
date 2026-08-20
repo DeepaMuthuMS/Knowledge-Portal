@@ -1,0 +1,70 @@
+df=pd.read_excel("knowledgeportal.xlsx")
+df.head()
+role_table = df["Primary_Role"].value_counts().reset_index()
+
+role_table.columns = ["Role", "Frequency"]
+
+role_table["Percentage"] = (
+    role_table["Frequency"] / len(df) * 100
+)
+
+role_table
+tenure_table = df["Tenure"].value_counts().reset_index()
+
+tenure_table.columns = ["Tenure", "Frequency"]
+
+tenure_table["Percentage"] = (
+    tenure_table["Frequency"] / len(df) * 100
+)
+
+tenure_table
+# H1: role and tenure are  not associated with knowledge sharing
+import scipy.stats as stats
+import matplotlib.pyplot as plt
+df["Knowledge_Sharing"].describe()
+stats.shapiro(df["Knowledge_Sharing"])
+stats.levene(
+    *[
+        group["Knowledge_Sharing"].values
+        for _, group in df.groupby("Primary_Role")
+    ]
+)
+stats.levene(
+    *[
+        group["Knowledge_Sharing"].values
+        for _, group in df.groupby("Tenure")
+    ]
+)
+groups = [
+    group["Knowledge_Sharing"].values
+    for _, group in df.groupby("Tenure")
+]
+
+f_stat, p_value = f_oneway(*groups)
+
+print("F-statistic:", f_stat)
+print("p-value:", p_value)
+# Neither employee role nor tenure was significantly associated with Knowledge Sharing.
+import statsmodels.api as sm
+
+X = df[[
+    "Content_Relevance",
+    "Trust",
+    "Workflow_Alignment",
+    "Knowledge_Sharing"
+]]
+
+y = df["Overall_Satisfaction"]
+
+X = sm.add_constant(X)
+
+model = sm.OLS(y, X).fit()
+
+print(model.summary())
+residuals = model.resid
+from scipy.stats import shapiro
+
+stat, p = shapiro(residuals)
+
+print("Statistic:", stat)
+print("p-value:", p)
